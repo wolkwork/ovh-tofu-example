@@ -1,168 +1,100 @@
-# OVH API Credentials Test
+# OVH Object Storage with OpenTofu/Terraform
 
-This folder contains a simple Terraform configuration to test your OVH API credentials.
-
-## Purpose
-
-Validates that your OVH API token is properly configured by:
-- Querying your account information
-- Listing available regions for a Public Cloud project
-
-This performs **read-only operations** and makes no changes to your infrastructure.
+Deploy OVH Object Storage using OpenTofu or Terraform.
 
 ## Prerequisites
 
-1. OVH API credentials (Application Key, Application Secret, Consumer Key)
-2. At least one OVH Public Cloud project
-3. Terraform or OpenTofu installed
+- OVHcloud account with Public Cloud activated
+- OpenTofu or Terraform installed
+- OVH API credentials
 
-## Setup
+## Quick Start
 
-### Step 1: Configure Credentials
+### 1. Clone the repo
 
-Copy the example environment file:
+```bash
+git clone git@github.com:wolkwork/ovh-tofu-example.git
+cd ovh-tofu-example/test-ovh-api
+```
+
+### 2. Create API credentials
+
+Go to <https://eu.api.ovh.com/createToken/> and create a token with:
+
+| Method | Path |
+|--------|------|
+| GET    | `/*` |
+| POST   | `/*` |
+| PUT    | `/*` |
+| DELETE | `/*` |
+
+### 3. Configure environment
 
 ```bash
 cp .env.sample .env
 ```
 
-Edit `.env` and add your actual OVH API credentials:
+Edit `.env` with your credentials:
 
 ```bash
-OVH_ENDPOINT="ovh-eu"
-OVH_APPLICATION_KEY="your_actual_key"
-OVH_APPLICATION_SECRET="your_actual_secret"
-OVH_CONSUMER_KEY="your_actual_consumer_key"
+export OVH_ENDPOINT="ovh-eu"
+export OVH_APPLICATION_KEY="your_application_key"
+export OVH_APPLICATION_SECRET="your_application_secret"
+export OVH_CONSUMER_KEY="your_consumer_key"
+export TF_VAR_service_name="your_project_id"
 ```
 
-Load the environment variables:
+Find your project ID in the [OVH Control Panel](https://www.ovh.com/manager/public-cloud/) under **Project Settings**.
+
+### 4. Deploy
 
 ```bash
 source .env
-# or
-export $(cat .env | xargs)
+tofu init
+tofu apply
 ```
 
-### Step 2: Configure Project ID
-
-Copy the example tfvars file:
+### 5. Clean up
 
 ```bash
-cp terraform.tfvars.example terraform.tfvars
+tofu destroy
 ```
 
-Edit `terraform.tfvars` and add your OVH Public Cloud project ID:
+## Files
 
-```hcl
-service_name = "your_project_id_here"
-```
-
-**How to find your project ID:**
-1. Go to https://www.ovh.com/manager/public-cloud/
-2. Select your project
-3. Go to "Project Settings" → the Project ID is displayed there
-4. Or via API: `curl -X GET https://eu.api.ovh.com/1.0/cloud/project`
-
-### Step 3: Run Terraform
-
-Initialize Terraform:
-
-```bash
-terraform init
-```
-
-Plan (preview what will be queried):
-
-```bash
-terraform plan
-```
-
-Apply (execute the queries):
-
-```bash
-terraform apply
-```
-
-## Expected Output
-
-If your credentials are correctly configured, you should see:
-
-```
-account_info = {
-  country = "FR"
-  email = "your@email.com"
-  firstname = "Your"
-  lastname = "Name"
-  nichandle = "xx12345-ovh"
-}
-
-available_regions = [
-  "GRA11",
-  "SBG5",
-  "BHS5",
-  ...
-]
-```
+| File | Description |
+|------|-------------|
+| `provider.tf` | OVH and random provider configuration |
+| `variables.tf` | Input variables |
+| `storage.tf` | Object Storage bucket resource |
+| `.env.sample` | Environment variables template |
 
 ## Troubleshooting
 
+### "unknown endpoint ''"
+
+Make sure `.env` uses `export` before each variable:
+
+```bash
+# Wrong
+OVH_ENDPOINT="ovh-eu"
+
+# Correct
+export OVH_ENDPOINT="ovh-eu"
+```
+
 ### "This call has not been granted"
 
-Your API token doesn't have the required permissions. Ensure you granted:
-- GET method with empty path
+Your token needs all four methods (GET, POST, PUT, DELETE) with `/*` paths.
 
-### "401 Unauthorized"
+### "bucket name is not available"
 
-Check that:
-- All four environment variables are set correctly
-- Your credentials haven't been truncated when copying
-- The token hasn't expired
+Bucket names are globally unique. The template uses `random_id` to generate unique names.
 
-### "Invalid consumer key"
+## Blog Post
 
-Verify your `OVH_CONSUMER_KEY` is correct and the token is still valid.
+See [blog.md](blog.md) for a detailed walkthrough with screenshots.
 
-## Cleanup
+## License
 
-This test creates no resources, but you can clean up the Terraform state:
-
-```bash
-rm -rf .terraform .terraform.lock.hcl terraform.tfstate*
-```
-
-Or delete the entire test folder when done:
-
-```bash
-cd ..
-rm -rf test-ovh-api
-```
-
-## Testing Resource Creation (Optional)
-
-The basic test only performs read operations. To test full CRUD (Create, Read, Update, Delete) operations:
-
-### Uncomment the VM Test
-
-Edit `vm-test.tf` and uncomment the entire block. This will:
-- Create a small Ubuntu VM (d2-2 flavor: 1 vCore, 2GB RAM)
-- Test POST (create) and DELETE (destroy) operations
-- Verify your token has full permissions
-
-**Warning**: This creates a **billable resource**. The d2-2 flavor costs approximately €0.013/hour (~€9.36/month).
-
-Run the test:
-
-```bash
-terraform plan   # Review what will be created
-terraform apply  # Create the VM
-terraform destroy # Delete the VM when done
-```
-
-Make sure to run `terraform destroy` when finished to avoid ongoing charges.
-
-## Next Steps
-
-Once this test succeeds, you can confidently use these credentials for:
-- OpenTofu infrastructure provisioning
-- Creating Kubernetes clusters
-- Managing OVH Public Cloud resources
+MIT
