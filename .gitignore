@@ -15,4 +15,4 @@ terraform.tfstate.backup
 # OS files
 .DS_Store
 
-/logs/
+logs/
