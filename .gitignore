@@ -16,3 +16,5 @@ terraform.tfstate.backup
 .DS_Store
 
 logs/
+
+.terraform.lock.hcl
