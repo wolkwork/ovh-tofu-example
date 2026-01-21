@@ -1,99 +1,77 @@
-# OVH Object Storage with OpenTofu/Terraform
+# EU Cloud Provider Comparison with OpenTofu/Terraform
 
-Deploy OVH Object Storage using OpenTofu or Terraform.
+Comparing European cloud providers for sovereign data platform development. Each provider is evaluated on ease of setup, completeness of offering, documentation quality, and Terraform/OpenTofu compatibility.
 
-## Prerequisites
+## Cloud Providers
 
-- OVHcloud account with Public Cloud activated
-- OpenTofu or Terraform installed
-- OVH API credentials
+| Provider | Status | Object Storage | Notes |
+|----------|--------|----------------|-------|
+| [OVH](https://www.ovhcloud.com/) | Done | Native provider | French, good Terraform support |
+| [Scaleway](https://www.scaleway.com/) | In progress | Native provider | French, developer-friendly |
+| [Hetzner](https://www.hetzner.com/cloud) | In progress | MinIO provider | German, no native hcloud support for object storage |
+| [STACKIT](https://stackit.com/en) | Planned | TBD | German (Schwarz Group), data sovereignty focus |
+
+## Project Structure
+
+```
+.
+├── scaleway/       # Scaleway Cloud example
+├── hetzner/        # Hetzner Cloud example (uses MinIO provider)
+├── provider.tf     # OVH example (root)
+├── storage.tf
+└── variables.tf
+```
 
 ## Quick Start
 
-### 1. Clone the repo
+### Prerequisites
+
+- OpenTofu or Terraform installed
+- Account with the respective cloud provider
+
+### Deploy a provider example
 
 ```bash
-git clone git@github.com:wolkwork/ovh-tofu-example.git
-cd ovh-tofu-example/test-ovh-api
-```
-
-### 2. Create API credentials
-
-Go to <https://eu.api.ovh.com/createToken/> and create a token with:
-
-| Method | Path |
-|--------|------|
-| GET    | `/*` |
-| POST   | `/*` |
-| PUT    | `/*` |
-| DELETE | `/*` |
-
-### 3. Configure environment
-
-```bash
-cp .env.sample .env
-```
-
-Edit `.env` with your credentials:
-
-```bash
-export OVH_ENDPOINT="ovh-eu"
-export OVH_APPLICATION_KEY="your_application_key"
-export OVH_APPLICATION_SECRET="your_application_secret"
-export OVH_CONSUMER_KEY="your_consumer_key"
-export TF_VAR_service_name="your_project_id"
-```
-
-Find your project ID in the [OVH Control Panel](https://www.ovh.com/manager/public-cloud/) under **Project Settings**.
-
-### 4. Deploy
-
-```bash
+cd <provider>        # e.g., cd scaleway
+cp .env.sample .env  # Configure credentials
 source .env
 tofu init
+tofu plan
 tofu apply
 ```
 
-### 5. Clean up
+### Clean up
 
 ```bash
 tofu destroy
 ```
 
-## Files
+## Provider Setup Guides
 
-| File | Description |
-|------|-------------|
-| `provider.tf` | OVH and random provider configuration |
-| `variables.tf` | Input variables |
-| `storage.tf` | Object Storage bucket resource |
-| `.env.sample` | Environment variables template |
+### OVH (Root directory)
 
-## Troubleshooting
+1. Create API credentials at <https://eu.api.ovh.com/createToken/>
+2. Configure `.env` with `OVH_ENDPOINT`, `OVH_APPLICATION_KEY`, `OVH_APPLICATION_SECRET`, `OVH_CONSUMER_KEY`
 
-### "unknown endpoint ''"
+### Scaleway
 
-Make sure `.env` uses `export` before each variable:
+1. Generate API key at <https://console.scaleway.com/iam/api-keys>
+2. Configure `.env` with `SCW_ACCESS_KEY`, `SCW_SECRET_KEY`, `SCW_DEFAULT_PROJECT_ID`
 
-```bash
-# Wrong
-OVH_ENDPOINT="ovh-eu"
+### Hetzner
 
-# Correct
-export OVH_ENDPOINT="ovh-eu"
-```
+1. Create API token at Hetzner Console > Project > Security > API Tokens
+2. Create S3 credentials at Hetzner Console > Project > Object Storage > Manage credentials
+3. Configure `.env` with `HCLOUD_TOKEN`, `TF_VAR_access_key`, `TF_VAR_secret_key`
 
-### "This call has not been granted"
+Note: Hetzner Object Storage requires the MinIO provider - the native hcloud provider doesn't support it.
 
-Your token needs all four methods (GET, POST, PUT, DELETE) with `/*` paths.
+## Findings
 
-### "bucket name is not available"
+Key observations documented in beads issues:
 
-Bucket names are globally unique. The template uses `random_id` to generate unique names.
-
-## Blog Post
-
-See [blog.md](blog.md) for a detailed walkthrough with screenshots.
+- **Hetzner**: Object Storage requires separate MinIO provider, not integrated with hcloud
+- More findings to be documented as evaluation progresses
 
 ## License
 
